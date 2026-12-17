@@ -1,0 +1,756 @@
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bridge Walker: Königsberg - Teori Graph 51</title>
+    <!-- Memuat Tailwind CSS untuk tata letak responsif dan komponen UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Fonts: Inter dan Playfair Display untuk nuansa klasik peta tua/akademik -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Kustomisasi gaya untuk game */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+            color: #f8fafc;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        .font-serif-title {
+            font-family: 'Playfair Display', serif;
+            touch-action: none;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Animasi tombol bergaya game */
+        .game-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 0 rgba(0,0,0,0.3), 0 8px 15px rgba(0,0,0,0.2);
+        }
+        .game-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 rgba(0,0,0,0.3), 0 12px 20px rgba(0,0,0,0.3);
+        }
+        .game-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.2);
+        }
+        /* Animasi muncul untuk umpan balik */
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Container Utama Aplikasi -->
+    <div class="w-full max-w-4xl mx-auto flex flex-col gap-4">
+
+        <!-- LAYAR AWAL (START SCREEN) -->
+        <div id="startScreen" class="bg-slate-800/90 backdrop-blur-md border border-slate-600/50 rounded-3xl p-6 sm:p-10 shadow-2xl text-center animate-pop">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold mb-4">
+                <span>Teori Graph 51</span> • <span>Pendidikan Matematika</span>
+            </div>
+            
+            <h1 class="font-serif-title text-4xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500 mb-3">
+                Bridge Walker: Königsberg
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                Petualangan edukasi interaktif untuk memahami <strong class="text-white">Lintasan Euler</strong> dan <strong class="text-white">Sirkuit Euler</strong> melalui teka-teki jembatan legendaris!
+            </p>
+
+            <!-- Kartu Identitas Pembuat -->
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-4 max-w-md mx-auto mb-6 text-left flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-bold text-xl shrink-0 shadow-lg">
+                    ID
+                </div>
+                <div>
+                    <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Identitas Pembuat</p>
+                    <p class="text-base sm:text-lg font-bold text-white">Igenasius Dalamba</p>
+                    <p class="text-sm text-amber-400 font-mono">NIM: 2024730015</p>
+                </div>
+            </div>
+
+            <!-- Aturan Main -->
+            <div class="bg-slate-900/50 border border-slate-700/80 rounded-2xl p-4 sm:p-5 max-w-2xl mx-auto mb-8 text-left">
+                <h2 class="text-sm sm:text-base font-bold text-amber-300 mb-2 flex items-center gap-2">
+                    <span>📜</span> Aturan Permainan:
+                </h2>
+                <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+                    <li>Klik atau <strong>seret (drag)</strong> dari satu simpul (daratan) ke simpul lain untuk melewati sisi (jembatan).</li>
+                    <li>Setiap jembatan hanya boleh dilewati <strong>TEPAT SATU KALI</strong>.</li>
+                    <li><strong class="text-emerald-400">Lintasan Euler:</strong> Mulai dan berakhir di simpul berbeda (2 simpul berderajat ganjil).</li>
+                    <li><strong class="text-sky-400">Sirkuit Euler:</strong> Mulai dan berakhir di simpul yang sama (semua simpul berderajat genap).</li>
+                    <li>Pada <strong class="text-rose-400">Level 3 (Königsberg Asli)</strong>, analisis apakah graf memiliki Lintasan/Sirkuit Euler!</li>
+                </ul>
+            </div>
+
+            <button onclick="startGame()" class="game-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-lg sm:text-xl px-10 py-4 rounded-2xl inline-flex items-center gap-3 cursor-pointer">
+                <span>▶</span> Mulai Permainan
+            </button>
+        </div>
+
+        <!-- LAYAR PERMAINAN UTAMA (GAME SCREEN) -->
+        <div id="gameScreen" class="hidden flex-col gap-3 w-full">
+            
+            <!-- Header Status Permainan (Skor, Nyawa, Timer, Level) -->
+            <div class="bg-slate-800/90 backdrop-blur-md border border-slate-600/50 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600/30 border border-indigo-400/40 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs text-indigo-300 block font-semibold">LEVEL</span>
+                        <span id="levelDisplay" class="text-base sm:text-lg font-extrabold text-white">1 / 3</span>
+                    </div>
+                    <div>
+                        <h2 id="levelTitle" class="text-sm sm:text-base font-bold text-amber-300">Taman Kota (Lintasan Euler)</h2>
+                        <p id="levelHint" class="text-xs text-slate-300">Lewati semua jembatan tepat sekali!</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-4">
+                    <!-- Skor -->
+                    <div class="bg-slate-900/70 border border-slate-700 px-3 py-1.5 rounded-xl text-center min-w-[70px]">
+                        <span class="text-[10px] text-slate-400 block font-semibold">SKOR</span>
+                        <span id="scoreDisplay" class="text-base sm:text-lg font-extrabold text-emerald-400">0</span>
+                    </div>
+                    <!-- Timer -->
+                    <div class="bg-slate-900/70 border border-slate-700 px-3 py-1.5 rounded-xl text-center min-w-[70px]">
+                        <span class="text-[10px] text-slate-400 block font-semibold">WAKTU</span>
+                        <span id="timerDisplay" class="text-base sm:text-lg font-extrabold text-sky-400">60s</span>
+                    </div>
+                    <!-- Nyawa -->
+                    <div class="bg-slate-900/70 border border-slate-700 px-3 py-1.5 rounded-xl text-center">
+                        <span class="text-[10px] text-slate-400 block font-semibold">NYAWA</span>
+                        <span id="livesDisplay" class="text-base sm:text-lg">❤️❤️❤️</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bar Info Progres Sisi & Tombol Kontrol Cepat -->
+            <div id="feedbackBanner" class="hidden rounded-xl p-3 text-sm font-semibold text-center animate-pop border"></div>
+
+            <!-- Wadah Kanvas Interaktif -->
+            <div class="relative w-full h-[380px] sm:h-[440px] rounded-2xl overflow-hidden bg-slate-900 p-1">
+                <canvas id="gameCanvas"></canvas>
+                <!-- Label info derajat simpul di pojok kanvas -->
+                <div class="absolute top-3 left-3 bg-slate-900/80 backdrop-blur text-slate-100 text-xs px-3 py-1.5 rounded-lg border border-slate-700 pointer-events-none">
+                    Jembatan dilewati: <span id="edgeProgress" class="font-bold text-amber-400">0 / 5</span>
+                </div>
+                <div class="absolute bottom-3 right-3 bg-slate-900/80 backdrop-blur text-slate-200 text-[11px] px-2.5 py-1 rounded-lg border border-slate-700 pointer-events-none hidden sm:block">
+                    Tips: Angka di dalam simpul menunjukkan <strong>derajat (deg)</strong>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi di Bawah Kanvas -->
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button onclick="resetCurrentLevel()" class="game-btn bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                    <span>🔄</span> Ulangi Level
+                </button>
+                <button onclick="undoLastMove()" class="game-btn bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                    <span>↩</span> Undo Langkah
+                </button>
+                <button id="impossibleBtn" onclick="declareImpossible()" class="hidden game-btn bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-sm px-5 py-2.5 rounded-xl flex items-center gap-2 cursor-pointer">
+                    <span>🚫</span> Tidak Ada Lintasan Euler!
+                </button>
+                <button onclick="returnToMenu()" class="game-btn bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-semibold text-sm px-4 py-2.5 rounded-xl cursor-pointer">
+                    Menu Awal
+                </button>
+            </div>
+        </div>
+
+        <!-- LAYAR AKHIR (VICTORY / GAME OVER) -->
+        <div id="endScreen" class="hidden bg-slate-800/95 backdrop-blur-md border border-slate-600/50 rounded-3xl p-6 sm:p-10 shadow-2xl text-center animate-pop">
+            <div id="endIcon" class="text-5xl sm:text-6xl mb-3">🏆</div>
+            <h2 id="endTitle" class="font-serif-title text-3xl sm:text-4xl font-extrabold text-amber-300 mb-2">Selamat! Anda Menang!</h2>
+            <p id="endSubtitle" class="text-slate-300 text-sm sm:text-base mb-6">Anda telah menaklukkan seluruh tantangan Lintasan dan Sirkuit Euler.</p>
+
+            <!-- Skor Akhir -->
+            <div class="inline-block bg-slate-900/80 border border-amber-500/40 rounded-2xl px-8 py-4 mb-6">
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold">Skor Akhir Anda</p>
+                <p id="finalScore" class="text-4xl sm:text-5xl font-extrabold text-emerald-400 mt-1">0</p>
+            </div>
+
+            <!-- Ringkasan Rumus & Konsep Teori Graph -->
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-5 max-w-2xl mx-auto mb-8 text-left">
+                <h3 class="text-base font-bold text-amber-300 mb-3 flex items-center gap-2">
+                    <span>📚</span> Ringkasan Teori Graph: Lintasan & Sirkuit Euler
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-300">
+                    <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                        <strong class="text-sky-400 block mb-1">1. Sirkuit Euler</strong>
+                        Graf terhubung memiliki sirkuit Euler <em>jika dan hanya jika</em> semua simpulnya memiliki <strong>derajat genap</strong> (deg(v) genap).
+                    </div>
+                    <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                        <strong class="text-emerald-400 block mb-1">2. Lintasan Euler</strong>
+                        Graf terhubung memiliki lintasan Euler (bukan sirkuit) <em>jika dan hanya jika</em> tepat ada <strong>2 simpul berderajat ganjil</strong>.
+                    </div>
+                    <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700 sm:col-span-2">
+                        <strong class="text-rose-400 block mb-1">3. Masalah 7 Jembatan Königsberg (Leonhard Euler, 1736)</strong>
+                        Memiliki 4 simpul dengan derajat masing-masing <strong>3, 3, 3, dan 5</strong> (semua 4 simpul berderajat ganjil). Karena jumlah simpul berderajat ganjil lebih dari 2, maka <strong>tidak memiliki</strong> Lintasan maupun Sirkuit Euler.
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4">
+                <button onclick="startGame()" class="game-btn bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-base sm:text-lg px-8 py-3.5 rounded-2xl cursor-pointer">
+                    🔄 Main Lagi
+                </button>
+                <button onclick="returnToMenu()" class="game-btn bg-slate-700 hover:bg-slate-600 text-white font-semibold text-base px-6 py-3.5 rounded-2xl cursor-pointer">
+                    Kembali ke Menu
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * KONFIGURASI DATA LEVEL (TEORI GRAPH - LINTASAN & SIRKUIT EULER)
+         * Koordinat simpul menggunakan rasio relatif (0.0 - 1.0) agar responsif di semua ukuran layar.
+         */
+        const LEVELS = [
+            {
+                id: 1,
+                title: "Level 1: Taman Kota (Lintasan Euler)",
+                hint: "Mulai dari simpul berderajat ganjil (3) dan lewati semua 5 jembatan tepat sekali.",
+                type: "path", // Lintasan Euler (2 simpul ganjil)
+                timeLimit: 60,
+                nodes: [
+                    { id: 0, label: "A", rx: 0.25, ry: 0.30 },
+                    { id: 1, label: "B", rx: 0.75, ry: 0.30 },
+                    { id: 2, label: "C", rx: 0.75, ry: 0.72 },
+                    { id: 3, label: "D", rx: 0.25, ry: 0.72 }
+                ],
+                edges: [
+                    { id: 0, u: 0, v: 1, curve: 0 },
+                    { id: 1, u: 1, v: 2, curve: 0 },
+                    { id: 2, u: 2, v: 3, curve: 0 },
+                    { id: 3, u: 3, v: 0, curve: 0 },
+                    { id: 4, u: 0, v: 2, curve: 0 } // Diagonal membuat A dan C berderajat 3 (ganjil)
+                ]
+            },
+            {
+                id: 2,
+                title: "Level 2: Kompleks Pulau (Sirkuit Euler)",
+                hint: "Semua simpul berderajat genap! Lewati semua 8 jembatan dan kembali ke simpul awal.",
+                type: "circuit", // Sirkuit Euler (semua simpul genap)
+                timeLimit: 75,
+                nodes: [
+                    { id: 0, label: "U", rx: 0.50, ry: 0.18 },
+                    { id: 1, label: "T", rx: 0.78, ry: 0.50 },
+                    { id: 2, label: "S", rx: 0.50, ry: 0.82 },
+                    { id: 3, label: "B", rx: 0.22, ry: 0.50 },
+                    { id: 4, label: "P", rx: 0.50, ry: 0.50 }
+                ],
+                edges: [
+                    { id: 0, u: 0, v: 1, curve: 0 },
+                    { id: 1, u: 1, v: 2, curve: 0 },
+                    { id: 2, u: 2, v: 3, curve: 0 },
+                    { id: 3, u: 3, v: 0, curve: 0 },
+                    { id: 4, u: 0, v: 4, curve: 0 },
+                    { id: 5, u: 1, v: 4, curve: 0 },
+                    { id: 6, u: 2, v: 4, curve: 0 },
+                    { id: 7, u: 3, v: 4, curve: 0 }
+                ]
+            },
+            {
+                id: 3,
+                title: "Level 3: 7 Jembatan Königsberg (Asli)",
+                hint: "Amati derajat tiap simpul! Jika mustahil diselesaikan, tekan tombol 'Tidak Ada Lintasan Euler!'.",
+                type: "impossible", // Tidak ada lintasan maupun sirkuit Euler
+                timeLimit: 90,
+                nodes: [
+                    { id: 0, label: "Utara", rx: 0.50, ry: 0.18 },
+                    { id: 1, label: "Pulau", rx: 0.42, ry: 0.50 },
+                    { id: 2, label: "Selatan", rx: 0.50, ry: 0.82 },
+                    { id: 3, label: "Timur", rx: 0.80, ry: 0.50 }
+                ],
+                edges: [
+                    { id: 0, u: 0, v: 1, curve: -32 },
+                    { id: 1, u: 0, v: 1, curve: 32 },
+                    { id: 2, u: 2, v: 1, curve: -32 },
+                    { id: 3, u: 2, v: 1, curve: 32 },
+                    { id: 4, u: 0, v: 3, curve: 0 },
+                    { id: 5, u: 2, v: 3, curve: 0 },
+                    { id: 6, u: 1, v: 3, curve: 0 }
+                ]
+            }
+        ];
+
+        // VARIABEL STATUS PERMAINAN
+        let currentLevelIndex = 0;
+        let score = 0;
+        let lives = 3;
+        let timeLeft = 60;
+        let timerInterval = null;
+
+        // Status Graf saat bermain
+        let activeNodeId = null;
+        let startNodeId = null;
+        let visitedEdgeIds = new Set();
+        let moveHistory = []; // Menyimpan riwayat { nodeId, edgeId } untuk fitur Undo
+        let isDragging = false;
+        let pointerPos = { x: 0, y: 0 };
+        let hoveredNodeId = null;
+
+        // Elemen DOM
+        const startScreen = document.getElementById('startScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const endScreen = document.getElementById('endScreen');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Menyesuaikan ukuran kanvas dengan wadahnya (Responsif)
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            const rect = parent.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawGraph();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        /**
+         * Memulai permainan dari awal
+         */
+        function startGame() {
+            currentLevelIndex = 0;
+            score = 0;
+            lives = 3;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+            loadLevel(currentLevelIndex);
+            setTimeout(resizeCanvas, 50);
+        }
+
+        function returnToMenu() {
+            clearInterval(timerInterval);
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            endScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        /**
+         * Memuat data level berdasarkan indeks
+         */
+        function loadLevel(index) {
+            const level = LEVELS[index];
+            document.getElementById('levelDisplay').textContent = `${index + 1} / ${LEVELS.length}`;
+            document.getElementById('levelTitle').textContent = level.title;
+            document.getElementById('levelHint').textContent = level.hint;
+            document.getElementById('scoreDisplay').textContent = score;
+            updateLivesUI();
+
+            // Tampilkan tombol khusus untuk Level 3 (Königsberg)
+            const impossibleBtn = document.getElementById('impossibleBtn');
+            if (level.type === 'impossible') {
+                impossibleBtn.classList.remove('hidden');
+            } else {
+                impossibleBtn.classList.add('hidden');
+            }
+
+            // Reset state graf
+            activeNodeId = null;
+            startNodeId = null;
+            visitedEdgeIds.clear();
+            moveHistory = [];
+            hideFeedback();
+
+            // Atur Timer
+            clearInterval(timerInterval);
+            timeLeft = level.timeLimit;
+            document.getElementById('timerDisplay').textContent = `${timeLeft}s`;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerDisplay').textContent = `${timeLeft}s`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    loseLife("Waktu habis! Coba lagi dengan lebih cepat.");
+                }
+            }, 1000);
+
+            updateEdgeProgressUI();
+            drawGraph();
+        }
+
+        function resetCurrentLevel() {
+            activeNodeId = null;
+            startNodeId = null;
+            visitedEdgeIds.clear();
+            moveHistory = [];
+            hideFeedback();
+            updateEdgeProgressUI();
+            drawGraph();
+        }
+
+        function undoLastMove() {
+            if (moveHistory.length === 0) return;
+            const last = moveHistory.pop();
+            visitedEdgeIds.delete(last.edgeId);
+            activeNodeId = last.prevNodeId;
+            if (moveHistory.length === 0 && activeNodeId === null) {
+                startNodeId = null;
+            }
+            hideFeedback();
+            updateEdgeProgressUI();
+            drawGraph();
+        }
+
+        function updateLivesUI() {
+            document.getElementById('livesDisplay').textContent = lives > 0 ? '❤️'.repeat(lives) : '💔';
+        }
+
+        function updateEdgeProgressUI() {
+            const total = LEVELS[currentLevelIndex].edges.length;
+            document.getElementById('edgeProgress').textContent = `${visitedEdgeIds.size} / ${total}`;
+        }
+
+        function showFeedback(message, type = 'info') {
+            const banner = document.getElementById('feedbackBanner');
+            banner.className = 'rounded-xl p-3 text-sm font-semibold text-center animate-pop border ';
+            if (type === 'success') {
+                banner.className += 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300';
+            } else if (type === 'error') {
+                banner.className += 'bg-rose-500/20 border-rose-400/50 text-rose-300';
+            } else {
+                banner.className += 'bg-sky-500/20 border-sky-400/50 text-sky-300';
+            }
+            banner.textContent = message;
+            banner.classList.remove('hidden');
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBanner').classList.add('hidden');
+        }
+
+        function loseLife(reason) {
+            lives--;
+            updateLivesUI();
+            if (lives <= 0) {
+                endGame(false, reason);
+            } else {
+                showFeedback(`${reason} Sisa nyawa: ${lives}.`, 'error');
+                // Reset level jika waktu habis
+                if (timeLeft <= 0) {
+                    loadLevel(currentLevelIndex);
+                }
+            }
+        }
+
+        /**
+         * Menghitung derajat tiap simpul pada level saat ini
+         */
+        function getNodeDegree(nodeId, level) {
+            let deg = 0;
+            level.edges.forEach(e => {
+                if (e.u === nodeId || e.v === nodeId) deg++;
+            });
+            return deg;
+        }
+
+        /**
+         * Mendapatkan koordinat piksel simpul pada kanvas
+         */
+        function getNodePos(node) {
+            const rect = canvas.getBoundingClientRect();
+            return { x: node.rx * rect.width, y: node.ry * rect.height };
+        }
+
+        /**
+         * Menemukan simpul terdekat dari posisi klik/sentuh
+         */
+        function findNodeAt(x, y) {
+            const level = LEVELS[currentLevelIndex];
+            const radius = 30; // Area sentuh yang nyaman untuk mobile/desktop
+            for (let node of level.nodes) {
+                const pos = getNodePos(node);
+                const dist = Math.hypot(x - pos.x, y - pos.y);
+                if (dist <= radius) return node;
+            }
+            return null;
+        }
+
+        /**
+         * Menggambar seluruh graf (jembatan/sisi dan daratan/simpul) ke HTML5 Canvas
+         */
+        function drawGraph() {
+            const rect = canvas.getBoundingClientRect();
+            const width = rect.width;
+            const height = rect.height;
+            ctx.clearRect(0, 0, width, height);
+
+            // Gambar aksen sungai lembut di latar belakang
+            ctx.save();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+            ctx.lineWidth = 42;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-20, height * 0.34);
+            ctx.bezierCurveTo(width * 0.35, height * 0.34, width * 0.55, height * 0.50, width + 20, height * 0.32);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(-20, height * 0.66);
+            ctx.bezierCurveTo(width * 0.35, height * 0.66, width * 0.55, height * 0.50, width + 20, height * 0.68);
+            ctx.stroke();
+            ctx.restore();
+
+            const level = LEVELS[currentLevelIndex];
+
+            // 1. Gambar Sisi (Jembatan)
+            level.edges.forEach(edge => {
+                const uPos = getNodePos(level.nodes[edge.u]);
+                const vPos = getNodePos(level.nodes[edge.v]);
+                const isVisited = visitedEdgeIds.has(edge.id);
+
+                // Hitung titik kontrol untuk kurva bezier (jika ada multiple edges)
+                const mx = (uPos.x + vPos.x) / 2;
+                const my = (uPos.y + vPos.y) / 2;
+                const dx = vPos.x - uPos.x;
+                const dy = vPos.y - uPos.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const nx = -dy / len;
+                const ny = dx / len;
+                const cx = mx + nx * edge.curve;
+                const cy = my + ny * edge.curve;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(uPos.x, uPos.y);
+                ctx.quadraticCurveTo(cx, cy, vPos.x, vPos.y);
+
+                if (isVisited) {
+                    ctx.strokeStyle = '#10b981'; // Hijau emerald jika sudah dilewati
+                    ctx.lineWidth = 8;
+                    ctx.shadowColor = 'rgba(16, 185, 129, 0.4)';
+                    ctx.shadowBlur = 10;
+                } else {
+                    ctx.strokeStyle = '#64748b'; // Abu-abu batu jembatan
+                    ctx.lineWidth = 6;
+                    ctx.setLineDash([10, 6]);
+                }
+                ctx.lineCap = 'round';
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 2. Gambar garis bantu saat menyeret (drag)
+            if (isDragging && activeNodeId !== null) {
+                const startPos = getNodePos(level.nodes[activeNodeId]);
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(startPos.x, startPos.y);
+                ctx.lineTo(pointerPos.x, pointerPos.y);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 5;
+                ctx.setLineDash([6, 6]);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. Gambar Simpul (Daratan)
+            level.nodes.forEach(node => {
+                const pos = getNodePos(node);
+                const deg = getNodeDegree(node.id, level);
+                const isActive = node.id === activeNodeId;
+                const isStart = node.id === startNodeId;
+                const isOdd = deg % 2 !== 0;
+
+                ctx.save();
+                // Bayangan simpul
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, isActive ? 28 : 24, 0, Math.PI * 2);
+                ctx.fillStyle = isActive ? '#f59e0b' : (isStart ? '#0284c7' : '#1e293b');
+                ctx.shadowColor = isActive ? 'rgba(245, 158, 11, 0.6)' : 'rgba(15, 23, 42, 0.3)';
+                ctx.shadowBlur = isActive ? 18 : 8;
+                ctx.fill();
+
+                // Border simpul (Merah muda jika derajat ganjil, biru muda jika genap)
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = isActive ? '#fef08a' : (isOdd ? '#fb7185' : '#38bdf8');
+                ctx.stroke();
+                ctx.restore();
+
+                // Teks derajat di dalam simpul
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(deg, pos.x, pos.y);
+
+                // Label nama daratan di bawah simpul
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 12px Inter, sans-serif';
+                ctx.fillText(node.label, pos.x, pos.y + 38);
+            });
+        }
+
+        /**
+         * Logika perpindahan antar simpul (baik klik maupun seret)
+         */
+        function tryMoveToNode(targetNode) {
+            const level = LEVELS[currentLevelIndex];
+
+            // Jika belum memilih simpul awal
+            if (activeNodeId === null) {
+                activeNodeId = targetNode.id;
+                startNodeId = targetNode.id;
+                showFeedback(`Mulai dari simpul ${targetNode.label} (derajat ${getNodeDegree(targetNode.id, level)}). Pilih simpul tujuan!`, 'info');
+                drawGraph();
+                return;
+            }
+
+            if (targetNode.id === activeNodeId) return;
+
+            // Cari sisi yang belum dilewati antara activeNodeId dan targetNode.id
+            const edge = level.edges.find(e =>
+                !visitedEdgeIds.has(e.id) &&
+                ((e.u === activeNodeId && e.v === targetNode.id) || (e.u === targetNode.id && e.v === activeNodeId))
+            );
+
+            if (edge) {
+                moveHistory.push({ prevNodeId: activeNodeId, edgeId: edge.id });
+                visitedEdgeIds.add(edge.id);
+                activeNodeId = targetNode.id;
+                score += 20;
+                document.getElementById('scoreDisplay').textContent = score;
+                updateEdgeProgressUI();
+                hideFeedback();
+                drawGraph();
+
+                // Periksa kondisi menang level
+                checkLevelCompletion();
+            } else {
+                showFeedback("Tidak ada jembatan tersisa menuju simpul tersebut! Pilih simpul lain.", 'error');
+            }
+        }
+
+        /**
+         * Memeriksa apakah semua jembatan telah dilewati
+         */
+        function checkLevelCompletion() {
+            const level = LEVELS[currentLevelIndex];
+            if (visitedEdgeIds.size === level.edges.length) {
+                if (level.type === 'circuit' && activeNodeId !== startNodeId) {
+                    showFeedback("Semua jembatan terlewati, tapi ini Sirkuit Euler! Anda harus kembali ke simpul awal.", 'error');
+                    return;
+                }
+
+                clearInterval(timerInterval);
+                const bonus = timeLeft * 5;
+                score += 100 + bonus;
+                document.getElementById('scoreDisplay').textContent = score;
+                showFeedback(`Benar! Level selesai! Bonus waktu: +${bonus} poin.`, 'success');
+
+                setTimeout(() => {
+                    if (currentLevelIndex + 1 < LEVELS.length) {
+                        currentLevelIndex++;
+                        loadLevel(currentLevelIndex);
+                    } else {
+                        endGame(true, "Anda berhasil menyelesaikan seluruh tantangan Teori Graph!");
+                    }
+                }, 1400);
+            } else {
+                // Cek apakah pemain terjebak (tidak ada sisi tersisa dari activeNodeId)
+                const hasMove = level.edges.some(e =>
+                    !visitedEdgeIds.has(e.id) && (e.u === activeNodeId || e.v === activeNodeId)
+                );
+                if (!hasMove) {
+                    showFeedback("Jalan buntu! Tidak ada jembatan tersisa dari simpul ini. Tekan Undo atau Ulangi Level.", 'error');
+                }
+            }
+        }
+
+        /**
+         * Aksi khusus Level 3 (Königsberg): Menyatakan tidak ada Lintasan/Sirkuit Euler
+         */
+        function declareImpossible() {
+            const level = LEVELS[currentLevelIndex];
+            if (level.type === 'impossible') {
+                clearInterval(timerInterval);
+                const bonus = timeLeft * 5;
+                score += 200 + bonus;
+                document.getElementById('scoreDisplay').textContent = score;
+                showFeedback("TEPAT SEKALI! Semua 4 simpul berderajat ganjil (3, 3, 3, 5), sehingga tidak ada Lintasan Euler!", 'success');
+                setTimeout(() => {
+                    endGame(true, "Analisis Teori Graph Anda luar biasa! Masalah 7 Jembatan Königsberg memang tidak memiliki Lintasan maupun Sirkuit Euler.");
+                }, 1800);
+            } else {
+                loseLife("Salah! Graf ini sebenarnya memiliki solusi Euler.");
+            }
+        }
+
+        /**
+         * Menampilkan Layar Akhir (Victory / Game Over)
+         */
+        function endGame(isVictory, subtitle) {
+            clearInterval(timerInterval);
+            gameScreen.classList.add('hidden');
+            gameScreen.classList.remove('flex');
+            endScreen.classList.remove('hidden');
+
+            document.getElementById('endIcon').textContent = isVictory ? '🏆' : '💔';
+            document.getElementById('endTitle').textContent = isVictory ? 'Selamat! Anda Menang!' : 'Permainan Berakhir';
+            document.getElementById('endTitle').className = `font-serif-title text-3xl sm:text-4xl font-extrabold mb-2 ${isVictory ? 'text-amber-300' : 'text-rose-400'}`;
+            document.getElementById('endSubtitle').textContent = subtitle;
+            document.getElementById('finalScore').textContent = score;
+        }
+
+        // EVENT LISTENER MOUSE & TOUCH UNTUK KANVAS INTERAKTIF
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        function handlePointerDown(e) {
+            const coords = getCanvasCoords(e);
+            const node = findNodeAt(coords.x, coords.y);
+            if (node) {
+                isDragging = true;
+                pointerPos = coords;
+                tryMoveToNode(node);
+            }
+        }
+
+        function handlePointerMove(e) {
+            const coords = getCanvasCoords(e);
+            pointerPos = coords;
+            if (isDragging) {
+                e.preventDefault();
+                const node = findNodeAt(coords.x, coords.y);
+                if (node && node.id !== activeNodeId) {
+                    tryMoveToNode(node);
+                } else {
+                    drawGraph();
+                }
+            }
+        }
+
+        function handlePointerUp() {
+            if (isDragging) {
+                isDragging = false;
+                drawGraph();
+            }
+        }
+
+        canvas.addEventListener('mousedown', handlePointerDown);
+        canvas.addEventListener('mousemove', handlePointerMove);
+        window.addEventListener('mouseup', handlePointerUp);
+
+        canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+        canvas.addEventListener('touchmove', handlePointerMove, { passive: false });
+        window.addEventListener('touchend', handlePointerUp);
+    </script>
+</body>
+</html>
